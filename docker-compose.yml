@@ -1,0 +1,57 @@
+services:
+  db:
+    image: mariadb:11.4
+    container_name: ewidencja_mariadb
+    restart: always
+    env_file:
+      - .env
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    container_name: ewidencja_web
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "${APP_PORT:-6001}:6000"
+    environment:
+      DATABASE_URL: mysql+pymysql://${MARIADB_USER}:${MARIADB_PASSWORD}@${DB_HOST:-db}:${DB_PORT:-3306}/${MARIADB_DATABASE}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      APP_PORT: ${APP_PORT:-6001}
+    volumes:
+      - web_config:/app/config
+    networks:
+      - default
+      - proxy
+    depends_on:
+      db:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.workday.rule=Host(`${APP_HOST}`)"
+      - "traefik.http.routers.workday.entrypoints=websecure"
+      - "traefik.http.routers.workday.middlewares=authentik@docker"
+      - "traefik.http.services.workday.loadbalancer.server.port=6000"
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  mariadb_data:
+  web_config:

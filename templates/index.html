@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeFlow Pro • Ewidencja Czasu Pracy & Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-image: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
+                              radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.06) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .dark body {
+            background-image: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                              radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.12) 0px, transparent 50%);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        .dark .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+        }
+        .day-card {
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .day-card:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300">
+
+    <!-- TOP NAVBAR -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-brand-500/25">
+                    <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight">TimeFlow</span>
+                    <span class="hidden sm:inline-block ml-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-200 border border-brand-200/50 dark:border-brand-500/20">Pro</span>
+                </div>
+            </div>
+
+            <!-- Wybór Pracownika + Nawigacja Miesiąca -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-1.5 bg-slate-100/90 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                    <i data-lucide="user" class="w-3.5 h-3.5 text-brand-500"></i>
+                    <select id="userSelector" onchange="onUserChange()" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer pr-1 dark:text-slate-100"></select>
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-900 p-1 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                    <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition shadow-sm" title="Poprzedni miesiąc">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <span id="currentMonthLabel" class="px-2 sm:px-3 text-xs sm:text-sm font-semibold min-w-[115px] sm:min-w-[135px] text-center select-none"></span>
+                    <button onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition shadow-sm" title="Następny miesiąc">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Akcje globalne & Dark Mode -->
+            <div class="flex items-center gap-2">
+                <button onclick="goToToday()" class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-brand-500"></i>
+                    Dziś
+                </button>
+                <button onclick="toggleDarkMode()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Przełącz motyw">
+                    <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- BENTO GRID: STATYSTYKI & SZYBKIE AKCJE -->
+        <section class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- Karta 1: Przepracowano + Urlop w statystykach miesiąca -->
+            <div class="md:col-span-4 glass-panel rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Przepracowano w miesiącu</span>
+                    <span class="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <i data-lucide="timer" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+                    <div class="flex items-baseline gap-2">
+                        <span id="totalHours" class="text-3xl font-bold font-mono tracking-tight">0</span>
+                        <span class="text-sm text-slate-500 dark:text-slate-400">/ <span id="nominalHours">160</span> godz. nominału</span>
+                    </div>
+                    <span id="leaveStatPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-semibold">
+                        <i data-lucide="palmtree" class="w-3.5 h-3.5"></i>
+                        Urlop: <span id="leaveDaysStat" class="font-mono font-bold">0</span> dni
+                    </span>
+                </div>
+                <div class="mt-3 w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden flex">
+                    <div id="hoursProgressBar" class="bg-gradient-to-r from-brand-500 to-emerald-500 h-1.5 transition-all duration-500" style="width: 0%"></div>
+                    <div id="leaveProgressBar" class="bg-sky-500 h-1.5 transition-all duration-500" style="width: 0%" title="Dni urlopu (ekwiwalent 8h)"></div>
+                </div>
+            </div>
+
+            <!-- Karta 2: Dni robocze i święta -->
+            <div class="md:col-span-4 glass-panel rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Dni robocze (PL)</span>
+                    <span class="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="loggedDays" class="text-3xl font-bold font-mono tracking-tight">0</span>
+                    <span class="text-sm text-slate-500 dark:text-slate-400">pracy + <span id="leaveDaysInline" class="font-mono font-semibold text-sky-600 dark:text-sky-400">0</span> urlopu z <span id="workingDays">20</span> rob.</span>
+                </div>
+                <p id="holidaysSummary" class="mt-2 text-xs text-slate-500 dark:text-slate-400 truncate">Brak świąt w tym miesiącu</p>
+            </div>
+
+            <!-- Karta 3: Szybkie akcje -->
+            <div class="md:col-span-4 glass-panel rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Szybkie akcje</span>
+                    <span class="p-2 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex flex-col sm:flex-row gap-2">
+                    <button onclick="openCopyWeekModal()" class="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm shadow-brand-600/20 transition">
+                        <i data-lucide="copy-plus" class="w-4 h-4"></i>
+                        Kopiuj poprzedni tydzień
+                    </button>
+                    <button onclick="openExportModal()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-600/20 transition" title="Pobierz raport .xlsx">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        Excel
+                    </button>
+                </div>
+                <p class="mt-2 text-[11px] text-slate-400">Eksport zgodny ze wzorem rozliczenia świadczeń.</p>
+            </div>
+        </section>
+
+        <!-- SEGMENTED CONTROL (ZAKŁADKI) + LEGENDA KOLORÓW -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+                <button id="tabBtnCalendar" onclick="switchTab('calendar')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm transition">
+                    <i data-lucide="calendar-days" class="w-4 h-4 text-brand-500"></i>
+                    Harmonogram
+                </button>
+                <button id="tabBtnReports" onclick="switchTab('reports')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                    <i data-lucide="table-properties" class="w-4 h-4"></i>
+                    Zestawienie i Raporty
+                </button>
+                <button id="tabBtnAdmin" onclick="switchTab('admin')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                    <i id="adminLockIcon" data-lucide="lock" class="w-4 h-4 text-amber-500"></i>
+                    Panel Admina
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Praca</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Urlop</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> Weekend</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Święto (PL)</span>
+            </div>
+        </div>
+
+        <!-- WIDOK 1: KALENDARZ -->
+        <section id="viewCalendar" class="space-y-2">
+            <div class="grid grid-cols-7 gap-2 sm:gap-3 text-center">
+                <div class="py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Pon</div>
+                <div class="py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Wt</div>
+                <div class="py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Śr</div>
+                <div class="py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Czw</div>
+                <div class="py-2 text-xs font-bold uppercase tracking-wider text-slate-400">Pt</div>
+                <div class="py-2 text-xs font-bold uppercase tracking-wider text-rose-500">Sob</div>
+                <div class="py-2 text-xs font-bold uppercase tracking-wider text-rose-500">Niedz</div>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-7 gap-2 sm:gap-3"></div>
+        </section>
+
+        <!-- WIDOK 2: ZESTAWIENIE / RAPORTY -->
+        <section id="viewReports" class="hidden">
+            <div class="glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-base">Zestawienie wpisów i weryfikacja</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Kliknij dowolny wiersz, aby zmodyfikować godziny, urlop lub usunąć wpis.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openPrintModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white shadow-sm transition">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            Drukuj
+                        </button>
+                        <button onclick="openExportModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Eksportuj raport (.xlsx)
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/50 dark:bg-slate-900/50">
+                                <th class="py-3.5 px-6">Data</th>
+                                <th class="py-3.5 px-4">Dzień</th>
+                                <th class="py-3.5 px-4">Start</th>
+                                <th class="py-3.5 px-4">Koniec</th>
+                                <th class="py-3.5 px-4">Czas / Status</th>
+                                <th class="py-3.5 px-4">Uwagi</th>
+                                <th class="py-3.5 px-6 text-right">Akcja</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800/60 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- WIDOK 3: PANEL ADMINISTRATORA (CHRONIONY HASŁEM) -->
+        <section id="viewAdmin" class="hidden space-y-6">
+            <div id="adminLoginBox" class="max-w-md mx-auto glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800 p-8 shadow-xl text-center">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-xl">Strefa Administratora</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-6">
+                    Podaj hasło administratora, aby zarządzać bazą MariaDB, szablonami godzin, kopiami zapasowymi oraz kontami użytkowników.
+                </p>
+                <form onsubmit="event.preventDefault(); loginAdmin();" class="space-y-4 text-left">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Hasło administratora</label>
+                        <input type="password" id="adminPasswordInput" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
+                        <i data-lucide="unlock" class="w-4 h-4"></i>
+                        Odblokuj Panel Admina
+                    </button>
+                </form>
+                <p class="mt-4 text-[11px] text-slate-400">Domyślne hasło startowe: <code class="font-mono text-brand-500">admin123</code></p>
+            </div>
+
+            <div id="adminDashboard" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 glass-panel rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-xs font-semibold">Sesja administratora aktywna</span>
+                    </div>
+                    <button onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 transition">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        Wyloguj z panelu
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- LEWA KOLUMNA -->
+                    <div class="lg:col-span-6 space-y-6">
+                        <div class="glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="p-2 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                                        <i data-lucide="database" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-base">Połączenie z bazą MariaDB</h4>
+                                        <p id="dbStatusBadge" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Sprawdzanie statusu...</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Host serwera</label>
+                                    <input type="text" id="dbHost" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Port</label>
+                                    <input type="number" id="dbPort" value="3306" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                                <div>
+                                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Nazwa bazy</label>
+                                    <input type="text" id="dbName" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Użytkownik DB</label>
+                                    <input type="text" id="dbUser" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Hasło DB</label>
+                                    <input type="password" id="dbPass" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="saveDbConfig(true)" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                    Testuj połączenie
+                                </button>
+                                <button onclick="saveDbConfig(false)" class="px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+                                    Zapisz i połącz z bazą
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <i data-lucide="hard-drive-download" class="w-4 h-4 text-emerald-500"></i>
+                                        <h4 class="font-bold text-sm">Kopia zapasowa i Przywracanie</h4>
+                                    </div>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Pobierz kopię bazy danych lub przywróć ją z pliku <code class="font-mono">.sql</code> / <code class="font-mono">.json</code>.</p>
+                                </div>
+                                <div class="space-y-2">
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <button onclick="downloadBackup('sql')" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center justify-center gap-1.5" title="Pobierz zrzut SQL">
+                                            <i data-lucide="database-backup" class="w-3.5 h-3.5"></i>
+                                            Backup SQL
+                                        </button>
+                                        <button onclick="downloadBackup('json')" class="py-2 px-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1.5" title="Pobierz kopię JSON">
+                                            <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+                                            Backup JSON
+                                        </button>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                                        <input type="file" id="restoreFileInput" accept=".sql,.json" class="hidden" onchange="handleRestoreFileSelected(this)">
+                                        <button onclick="document.getElementById('restoreFileInput').click()" id="restoreBtn" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-2">
+                                            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                                            Przywróć z pliku (.sql / .json)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <i data-lucide="key-round" class="w-4 h-4 text-amber-500"></i>
+                                        <h4 class="font-bold text-sm">Hasło administratora</h4>
+                                    </div>
+                                    <div class="space-y-2 mt-3">
+                                        <input type="password" id="oldAdminPass" placeholder="Aktualne hasło" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                                        <input type="password" id="newAdminPass" placeholder="Nowe hasło" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                                    </div>
+                                </div>
+                                <button onclick="changeAdminPassword()" class="mt-3 w-full py-2 px-3 rounded-xl text-xs font-semibold bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white transition">
+                                    Zmień hasło admina
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PRAWA KOLUMNA -->
+                    <div class="lg:col-span-6 space-y-6">
+                        <div class="glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                                    <i data-lucide="clock-4" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-base">Szybki wybór czasu (Presety zmian)</h4>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Dodawaj, edytuj lub usuwaj przyciski szybkiego wyboru godzin w oknie dnia.</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-800 mb-4">
+                                <input type="hidden" id="editPresetId" value="">
+                                <div class="sm:col-span-4">
+                                    <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Nazwa (opcjonalnie)</label>
+                                    <input type="text" id="presetLabel" placeholder="np. 07:00–14:35" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Start</label>
+                                    <input type="time" id="presetStart" value="07:00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs">
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Koniec</label>
+                                    <input type="time" id="presetEnd" value="14:35" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs">
+                                </div>
+                                <div class="sm:col-span-2 flex items-end gap-1">
+                                    <button onclick="savePreset()" id="savePresetBtn" class="w-full py-1.5 px-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1" title="Zapisz preset">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                        <span id="savePresetBtnText">Dodaj</span>
+                                    </button>
+                                    <button onclick="cancelEditPreset()" id="cancelPresetBtn" class="hidden py-1.5 px-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold" title="Anuluj edycję">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto max-h-56 overflow-y-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                            <th class="py-2 px-2">Etykieta przycisku</th>
+                                            <th class="py-2 px-2">Godziny</th>
+                                            <th class="py-2 px-2 text-right">Akcje</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminPresetsTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800/60 text-xs"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+                            <div class="flex items-center gap-2.5 mb-4">
+                                <div class="p-2 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                                    <i data-lucide="users" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-base">Użytkownicy i stawki godzinowe</h4>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Dodawaj pracowników, ustawiaj domyślną stawkę do faktury (zł/h) oraz hasła.</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-800 mb-4">
+                                <input type="text" id="newUsername" placeholder="Login" class="sm:col-span-3 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                <input type="text" id="newFullName" placeholder="Imię i nazwisko" class="sm:col-span-4 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                <input type="number" id="newUserRate" value="160" placeholder="Stawka" title="Stawka za godzinę (zł)" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs">
+                                <div class="sm:col-span-3 flex gap-1.5">
+                                    <input type="password" id="newUserPass" placeholder="Hasło" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                    <button onclick="createUser()" class="px-2.5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0" title="Dodaj użytkownika">
+                                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                            <th class="py-2.5 px-2">Użytkownik</th>
+                                            <th class="py-2.5 px-2">Stawka (zł/h)</th>
+                                            <th class="py-2.5 px-2">Godziny / Urlop</th>
+                                            <th class="py-2.5 px-2 text-right">Akcje</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminUsersTableBody" class="divide-y divide-slate-200/60 dark:divide-slate-800/60 text-xs"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: DODAWANIE / EDYCJA GODZIN LUB URLOPU -->
+    <div id="workModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="font-bold text-lg">Rejestracja dnia</h3>
+                    <p id="modalDateLabel" class="text-xs font-mono text-brand-600 dark:text-brand-400 mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('workModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="modalHolidayBanner" class="hidden mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs flex items-center gap-2">
+                <i data-lucide="party-popper" class="w-4 h-4 shrink-0"></i>
+                <span id="modalHolidayText"></span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700 mb-4">
+                <button type="button" id="modeBtnWork" onclick="setEntryMode('work')" class="flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm transition">
+                    <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
+                    Dzień pracy
+                </button>
+                <button type="button" id="modeBtnLeave" onclick="setEntryMode('leave')" class="flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-sky-600 transition">
+                    <i data-lucide="palmtree" class="w-3.5 h-3.5"></i>
+                    Urlop
+                </button>
+            </div>
+
+            <input type="hidden" id="modalDate">
+            <input type="hidden" id="modalEntryType" value="work">
+
+            <div class="space-y-4">
+                <div id="workTimeFields" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Szybki wybór zmiany</label>
+                        <div id="workModalPresetsGrid" class="grid grid-cols-3 gap-2"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Start pracy</label>
+                            <input type="time" id="startTime" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Koniec pracy</label>
+                            <input type="time" id="endTime" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="leaveInfoBox" class="hidden p-4 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-800 dark:text-sky-200 text-xs space-y-1">
+                    <div class="font-bold flex items-center gap-1.5 text-sky-700 dark:text-sky-300">
+                        <i data-lucide="palmtree" class="w-4 h-4"></i>
+                        Oznaczenie dnia jako URLOP
+                    </div>
+                    <p class="leading-relaxed opacity-90">
+                        Dzień zostanie oznaczony w kalendarzu kolorem błękitnym, zliczony w statystykach urlopu miesiąca oraz wyeksportowany do Excela jako <strong>„urlop”</strong> bez godzin.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Uwagi / Rodzaj urlopu (opcjonalnie)</label>
+                    <input type="text" id="notes" placeholder="np. Urlop wypoczynkowy, na żądanie, praca zdalna..." class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+            </div>
+
+            <div class="mt-6 flex items-center justify-between gap-2">
+                <button type="button" id="deleteBtn" onclick="deleteEntry()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition">
+                    Usuń wpis
+                </button>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="closeModal('workModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Anuluj</button>
+                    <button type="button" onclick="saveEntry()" id="saveEntryBtn" class="px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20 transition">Zapisz</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: KOPIOWANIE POPRZEDNIEGO TYGODNIA -->
+    <div id="copyWeekModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center">
+                        <i data-lucide="copy-plus" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-lg">Kopiuj poprzedni tydzień</h3>
+                </div>
+                <button onclick="closeModal('copyWeekModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+                Wybierz dowolny dzień z <strong>nowego (docelowego) tygodnia</strong>. System skopiuje układ z tygodnia dokładnie o 7 dni wcześniejszego.
+            </p>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Dzień z docelowego tygodnia</label>
+                    <input type="date" id="copyTargetDate" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <label class="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" id="copySkipHolidays" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                    <span>Pomiń polskie święta ustawowe w nowym tygodniu</span>
+                </label>
+
+                <label class="flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" id="copyOverwrite" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                    <span>Nadpisz istniejące już wpisy w docelowym tygodniu</span>
+                </label>
+            </div>
+
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" onclick="closeModal('copyWeekModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Anuluj</button>
+                <button type="button" onclick="executeCopyWeek()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20 transition">Skopiuj tydzień</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: EKSPORT DO EXCELA / WYDRUK ZE STAWKĄ GODZINOWĄ -->
+    <div id="exportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div id="exportModalIconWrap" class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <i id="exportModalIcon" data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="exportModalTitle" class="font-bold text-lg">Eksport do arkusza Excel</h3>
+                        <p id="exportPeriodLabel" class="text-xs text-slate-400"></p>
+                    </div>
+                </div>
+                <button onclick="closeModal('exportModal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p id="exportModalDesc" class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+                Arkusz zostanie wygenerowany z pełnym harmonogramem miesiąca, zaznaczonymi weekendami/świętami oraz podsumowaniem kwoty faktury.
+            </p>
+            <input type="hidden" id="exportModalAction" value="excel">
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Stawka za godzinę pracy (1/2) [zł]</label>
+                    <input type="number" step="0.01" id="exportHourlyRate" value="160" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" onclick="closeModal('exportModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Anuluj</button>
+                <button type="button" id="exportModalSubmitBtn" onclick="submitExportOrPrint()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Pobierz plik .xlsx
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: RESET HASŁA UŻYTKOWNIKA -->
+    <div id="resetUserPassModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="font-bold text-base mb-1">Ustaw nowe hasło użytkownika</h3>
+            <p id="resetUserLabel" class="text-xs text-slate-500 mb-4"></p>
+            <input type="hidden" id="resetUserId">
+            <input type="password" id="resetUserNewPass" placeholder="Nowe hasło (min. 4 znaki)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('resetUserPassModal')" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-500">Anuluj</button>
+                <button onclick="submitResetUserPassword()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 text-white">Zapisz hasło</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl transition-all">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMsg">Zapisano!</span>
+    </div>
+
+    <script>
+        let now = new Date();
+        let currentYear = now.getFullYear();
+        let currentMonth = now.getMonth() + 1;
+        let selectedUserId = null;
+        let currentUserRate = 160.0;
+        let shiftPresets = [];
+        let lastMonthData = null;
+        let adminToken = sessionStorage.getItem('adminToken') || null;
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+        const monthNames = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+        const dayNames = ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"];
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').setAttribute('data-lucide', 'sun');
+            }
+            await loadShiftPresets();
+            await loadPublicUsers();
+            if (adminToken) {
+                await checkAdminSession();
+            }
+            lucide.createIcons();
+        });
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            document.getElementById('themeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            lucide.createIcons();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3500);
+        }
+
+        async function loadShiftPresets() {
+            const res = await fetch('/api/presets');
+            shiftPresets = await res.json();
+
+            const grid = document.getElementById('workModalPresetsGrid');
+            grid.innerHTML = '';
+            shiftPresets.forEach(p => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'py-1.5 px-2 text-xs font-mono font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:bg-brand-50/50 dark:hover:bg-brand-500/10 hover:text-brand-600 dark:hover:text-brand-300 transition truncate';
+                btn.innerText = p.label;
+                btn.title = `${p.start_time} – ${p.end_time}`;
+                btn.onclick = () => applyPreset(p.start_time, p.end_time);
+                grid.appendChild(btn);
+            });
+
+            const adminTbody = document.getElementById('adminPresetsTableBody');
+            if (adminTbody) {
+                adminTbody.innerHTML = '';
+                shiftPresets.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-2 font-semibold">${p.label}</td>
+                        <td class="py-2.5 px-2 font-mono text-slate-500">${p.start_time} – ${p.end_time}</td>
+                        <td class="py-2.5 px-2 text-right space-x-1">
+                            <button onclick='startEditPreset(${JSON.stringify(p)})' class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-[11px] font-semibold">Edytuj</button>
+                            <button onclick="deletePreset(${p.id})" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-500/10 text-[11px] font-semibold">Usuń</button>
+                        </td>
+                    `;
+                    adminTbody.appendChild(tr);
+                });
+            }
+        }
+
+        async function loadPublicUsers() {
+            const res = await fetch('/api/users/public');
+            const users = await res.json();
+            const sel = document.getElementById('userSelector');
+            sel.innerHTML = '';
+            users.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.id;
+                opt.dataset.rate = u.hourly_rate || 160;
+                opt.innerText = `${u.full_name} (@${u.username})`;
+                sel.appendChild(opt);
+            });
+            if (users.length > 0) {
+                if (!selectedUserId || !users.some(u => u.id == selectedUserId)) {
+                    selectedUserId = users[0].id;
+                }
+                sel.value = selectedUserId;
+                const activeUser = users.find(u => u.id == selectedUserId);
+                currentUserRate = activeUser ? activeUser.hourly_rate : 160.0;
+                await loadMonthData();
+            }
+        }
+
+        function onUserChange() {
+            const sel = document.getElementById('userSelector');
+            selectedUserId = parseInt(sel.value);
+            const opt = sel.options[sel.selectedIndex];
+            currentUserRate = parseFloat(opt.dataset.rate || '160');
+            loadMonthData();
+        }
+
+        function switchTab(tab) {
+            document.getElementById('viewCalendar').classList.toggle('hidden', tab !== 'calendar');
+            document.getElementById('viewReports').classList.toggle('hidden', tab !== 'reports');
+            document.getElementById('viewAdmin').classList.toggle('hidden', tab !== 'admin');
+
+            const activeClasses = ['bg-white', 'dark:bg-slate-800', 'text-slate-900', 'dark:text-white', 'shadow-sm'];
+            const inactiveClasses = ['text-slate-600', 'dark:text-slate-400'];
+
+            ['calendar', 'reports', 'admin'].forEach(t => {
+                const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+                if (t === tab) {
+                    btn.classList.add(...activeClasses);
+                    btn.classList.remove(...inactiveClasses);
+                } else {
+                    btn.classList.remove(...activeClasses);
+                    btn.classList.add(...inactiveClasses);
+                }
+            });
+
+            if (tab === 'admin' && adminToken) {
+                loadAdminData();
+            }
+            lucide.createIcons();
+        }
+
+        function changeMonth(delta) {
+            currentMonth += delta;
+            if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+            if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+            loadMonthData();
+        }
+
+        function goToToday() {
+            const d = new Date();
+            currentYear = d.getFullYear();
+            currentMonth = d.getMonth() + 1;
+            loadMonthData();
+        }
+
+        async function loadMonthData() {
+            if (!selectedUserId) return;
+            document.getElementById('currentMonthLabel').innerText = `${monthNames[currentMonth - 1]} ${currentYear}`;
+            const res = await fetch(`/api/logs/${selectedUserId}/${currentYear}/${currentMonth}`);
+            const data = await res.json();
+            lastMonthData = data;
+
+            currentUserRate = data.hourly_rate || currentUserRate;
+            document.getElementById('totalHours').innerText = data.total_hours;
+            document.getElementById('nominalHours').innerText = data.nominal_hours;
+            document.getElementById('loggedDays').innerText = data.logged_days;
+            document.getElementById('workingDays').innerText = data.working_days;
+
+            document.getElementById('leaveDaysStat').innerText = data.leave_days;
+            document.getElementById('leaveDaysInline').innerText = data.leave_days;
+
+            const workPct = data.nominal_hours > 0 ? Math.min(100, Math.round((data.total_hours / data.nominal_hours) * 100)) : 0;
+            const leavePct = data.nominal_hours > 0 ? Math.min(100 - workPct, Math.round((data.leave_hours / data.nominal_hours) * 100)) : 0;
+            document.getElementById('hoursProgressBar').style.width = `${workPct}%`;
+            document.getElementById('leaveProgressBar').style.width = `${leavePct}%`;
+
+            const monthHolidays = data.days.filter(d => d.is_holiday).map(d => `${d.day}.${String(currentMonth).padStart(2,'0')} ${d.holiday_name}`);
+            document.getElementById('holidaysSummary').innerText = monthHolidays.length > 0
+                ? `Święta: ${monthHolidays.join(' • ')}`
+                : 'Brak dni świątecznych w tym miesiącu';
+
+            renderCalendar(data.days);
+            renderReportsTable(data.days);
+            lucide.createIcons();
+        }
+
+        function renderCalendar(days) {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const firstWeekday = days[0].weekday;
+            for (let i = 0; i < firstWeekday; i++) {
+                grid.innerHTML += `<div class="min-h-[115px] rounded-2xl bg-slate-100/40 dark:bg-slate-900/30 border border-dashed border-slate-200/60 dark:border-slate-800/60"></div>`;
+            }
+
+            days.forEach(d => {
+                const isToday = d.date === todayStr;
+                const isLeave = d.log && d.log.entry_type === 'leave';
+
+                let cardStyle = 'bg-white dark:bg-slate-900/90 border-slate-200/80 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-500';
+                let numStyle = 'text-slate-700 dark:text-slate-200';
+
+                if (isLeave) {
+                    cardStyle = 'bg-sky-50/90 dark:bg-sky-950/35 border-sky-300/90 dark:border-sky-700/60 hover:border-sky-500';
+                    numStyle = 'text-sky-700 dark:text-sky-300 font-bold';
+                } else if (d.is_holiday) {
+                    cardStyle = 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-300/80 dark:border-amber-700/50 hover:border-amber-500';
+                    numStyle = 'text-amber-700 dark:text-amber-400 font-bold';
+                } else if (d.is_weekend) {
+                    cardStyle = 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200/70 dark:border-rose-900/40 hover:border-rose-400';
+                    numStyle = 'text-rose-600 dark:text-rose-400 font-bold';
+                }
+
+                if (isToday) {
+                    cardStyle += ' ring-2 ring-brand-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950';
+                }
+
+                const holidayBadge = d.is_holiday
+                    ? `<div class="mt-1 text-[10px] font-semibold leading-tight text-amber-700 dark:text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded-md truncate" title="${d.holiday_name}">${d.holiday_name}</div>`
+                    : '';
+
+                let logHtml = '';
+                if (isLeave) {
+                    logHtml = `
+                        <div class="mt-auto pt-2">
+                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[11px] font-bold uppercase tracking-wide">
+                                <i data-lucide="palmtree" class="w-3 h-3"></i>
+                                Urlop
+                            </div>
+                            ${d.log.notes ? `<div class="text-[10px] text-sky-600/80 dark:text-sky-400/80 mt-1 truncate" title="${d.log.notes}">${d.log.notes}</div>` : ''}
+                        </div>`;
+                } else if (d.log) {
+                    logHtml = `
+                        <div class="mt-auto pt-2">
+                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-[11px] font-semibold">
+                                ${d.log.start_time}–${d.log.end_time}
+                            </div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-medium">Suma: <span class="font-mono font-bold text-slate-700 dark:text-slate-200">${d.log.hours}h</span></div>
+                        </div>`;
+                } else {
+                    logHtml = `
+                        <div class="mt-auto pt-3 text-[11px] text-slate-400 dark:text-slate-600 group-hover:text-brand-500 transition flex items-center gap-1">
+                            <span>+ Dodaj</span>
+                        </div>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = `group day-card cursor-pointer rounded-2xl border p-2.5 sm:p-3 min-h-[118px] flex flex-col shadow-sm ${cardStyle}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold ${numStyle}">${d.day}</span>
+                        ${isToday ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.2 rounded bg-brand-500 text-white">Dziś</span>' : ''}
+                        <button onclick="event.stopPropagation(); openCopyWeekModal('${d.date}')" title="Kopiuj poprzedni tydzień na ten tydzień" class="opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-400 hover:text-brand-600 transition">
+                            <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    ${holidayBadge}
+                    ${logHtml}
+                `;
+                card.onclick = () => openWorkModal(d);
+                grid.appendChild(card);
+            });
+        }
+
+        function renderReportsTable(days) {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = '';
+
+            days.forEach(d => {
+                if (!d.log) return;
+                const isLeave = d.log.entry_type === 'leave';
+                const tr = document.createElement('tr');
+                tr.className = isLeave
+                    ? 'bg-sky-50/40 dark:bg-sky-950/20 hover:bg-sky-100/60 dark:hover:bg-sky-900/30 transition cursor-pointer'
+                    : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition cursor-pointer';
+                tr.onclick = () => openWorkModal(d);
+
+                let statusBadge = '';
+                if (d.is_holiday) {
+                    statusBadge = `<span class="mr-2 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">${d.holiday_name}</span>`;
+                } else if (d.is_weekend) {
+                    statusBadge = `<span class="mr-2 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400">Weekend</span>`;
+                }
+
+                const timeCols = isLeave
+                    ? `<td class="py-3.5 px-4 font-mono text-xs text-sky-600 dark:text-sky-400 font-semibold">urlop</td>
+                       <td class="py-3.5 px-4 font-mono text-xs text-sky-600 dark:text-sky-400 font-semibold">urlop</td>
+                       <td class="py-3.5 px-4">
+                           <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-xs font-bold uppercase">urlop</span>
+                       </td>`
+                    : `<td class="py-3.5 px-4 font-mono text-xs">${d.log.start_time}</td>
+                       <td class="py-3.5 px-4 font-mono text-xs">${d.log.end_time}</td>
+                       <td class="py-3.5 px-4">
+                           <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-bold">${d.log.hours} h</span>
+                       </td>`;
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-6 font-mono font-semibold text-xs">${d.date}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400">${dayNames[d.weekday]}</td>
+                    ${timeCols}
+                    <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300">${statusBadge}${d.log.notes || '<span class="text-slate-400">—</span>'}</td>
+                    <td class="py-3.5 px-6 text-right">
+                        <button class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:text-brand-600 transition">Edytuj</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (tbody.innerHTML === '') {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">Brak zarejestrowanych wpisów w tym miesiącu.</td></tr>`;
+            }
+        }
+
+        function setEntryMode(mode) {
+            document.getElementById('modalEntryType').value = mode;
+            const isWork = mode === 'work';
+
+            document.getElementById('workTimeFields').classList.toggle('hidden', !isWork);
+            document.getElementById('leaveInfoBox').classList.toggle('hidden', isWork);
+
+            const btnWork = document.getElementById('modeBtnWork');
+            const btnLeave = document.getElementById('modeBtnLeave');
+            const saveBtn = document.getElementById('saveEntryBtn');
+
+            if (isWork) {
+                btnWork.className = 'flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm transition';
+                btnLeave.className = 'flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-sky-600 transition';
+                saveBtn.className = 'px-5 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-md shadow-brand-600/20 transition';
+                saveBtn.innerText = 'Zapisz godziny';
+            } else {
+                btnLeave.className = 'flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold bg-sky-500 text-white shadow-sm transition';
+                btnWork.className = 'flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-emerald-600 transition';
+                saveBtn.className = 'px-5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-600/20 transition';
+                saveBtn.innerText = 'Zapisz urlop';
+            }
+            lucide.createIcons();
+        }
+
+        function applyPreset(start, end) {
+            setEntryMode('work');
+            document.getElementById('startTime').value = start;
+            document.getElementById('endTime').value = end;
+        }
+
+        function openWorkModal(dayObj) {
+            document.getElementById('modalDate').value = dayObj.date;
+            document.getElementById('modalDateLabel').innerText = `${dayObj.date} (${dayNames[dayObj.weekday]})`;
+
+            const holBanner = document.getElementById('modalHolidayBanner');
+            if (dayObj.is_holiday) {
+                holBanner.classList.remove('hidden');
+                document.getElementById('modalHolidayText').innerText = `Dzień ustawowo wolny: ${dayObj.holiday_name}`;
+            } else {
+                holBanner.classList.add('hidden');
+            }
+
+            const defStart = shiftPresets.length > 0 ? shiftPresets[0].start_time : '07:00';
+            const defEnd = shiftPresets.length > 0 ? shiftPresets[0].end_time : '14:35';
+
+            if (dayObj.log) {
+                const mode = dayObj.log.entry_type === 'leave' ? 'leave' : 'work';
+                setEntryMode(mode);
+                document.getElementById('startTime').value = dayObj.log.start_time || defStart;
+                document.getElementById('endTime').value = dayObj.log.end_time || defEnd;
+                document.getElementById('notes').value = dayObj.log.notes;
+                document.getElementById('deleteBtn').classList.remove('hidden');
+            } else {
+                setEntryMode('work');
+                document.getElementById('startTime').value = defStart;
+                document.getElementById('endTime').value = defEnd;
+                document.getElementById('notes').value = '';
+                document.getElementById('deleteBtn').classList.add('hidden');
+            }
+            const modal = document.getElementById('workModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openCopyWeekModal(defaultDate = null) {
+            const fallback = (currentYear === now.getFullYear() && currentMonth === now.getMonth() + 1)
+                ? todayStr
+                : `${currentYear}-${String(currentMonth).padStart(2, '0')}-08`;
+            document.getElementById('copyTargetDate').value = defaultDate || fallback;
+            const modal = document.getElementById('copyWeekModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openExportModal() {
+            document.getElementById('exportModalAction').value = 'excel';
+            document.getElementById('exportModalTitle').innerText = 'Eksport do arkusza Excel';
+            document.getElementById('exportModalDesc').innerText = 'Arkusz zostanie wygenerowany z pełnym harmonogramem miesiąca, zaznaczonymi weekendami/świętami oraz podsumowaniem kwoty faktury.';
+            const iconWrap = document.getElementById('exportModalIconWrap');
+            iconWrap.className = 'w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center';
+            document.getElementById('exportModalIcon').setAttribute('data-lucide', 'file-spreadsheet');
+
+            const btn = document.getElementById('exportModalSubmitBtn');
+            btn.className = 'px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5';
+            btn.innerHTML = '<i data-lucide="download" class="w-4 h-4"></i> Pobierz plik .xlsx';
+
+            document.getElementById('exportPeriodLabel').innerText = `${monthNames[currentMonth - 1]} ${currentYear}`;
+            document.getElementById('exportHourlyRate').value = currentUserRate;
+            const modal = document.getElementById('exportModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function openPrintModal() {
+            document.getElementById('exportModalAction').value = 'print';
+            document.getElementById('exportModalTitle').innerText = 'Wydruk zestawienia';
+            document.getElementById('exportModalDesc').innerText = 'Wydruk zostanie przygotowany na jednej stronie A4 w układzie identycznym jak arkusz Excela.';
+            const iconWrap = document.getElementById('exportModalIconWrap');
+            iconWrap.className = 'w-9 h-9 rounded-xl bg-slate-500/10 text-slate-700 dark:text-slate-300 flex items-center justify-center';
+            document.getElementById('exportModalIcon').setAttribute('data-lucide', 'printer');
+
+            const btn = document.getElementById('exportModalSubmitBtn');
+            btn.className = 'px-5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 dark:bg-brand-600 dark:hover:bg-brand-700 text-white shadow-md transition flex items-center gap-1.5';
+            btn.innerHTML = '<i data-lucide="printer" class="w-4 h-4"></i> Drukuj teraz';
+
+            document.getElementById('exportPeriodLabel').innerText = `${monthNames[currentMonth - 1]} ${currentYear}`;
+            document.getElementById('exportHourlyRate').value = currentUserRate;
+            const modal = document.getElementById('exportModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function submitExportOrPrint() {
+            const action = document.getElementById('exportModalAction').value;
+            const rate = parseFloat(document.getElementById('exportHourlyRate').value) || 0;
+            closeModal('exportModal');
+            if (action === 'print') {
+                printExcelLayout(rate);
+            } else {
+                window.location.href = `/api/export/${selectedUserId}/${currentYear}/${currentMonth}?rate=${encodeURIComponent(rate)}`;
+            }
+        }
+
+        function stripLeadingZeroTime(t) {
+            if (!t) return '';
+            let s = t.replace(/^0+/, '');
+            if (s.startsWith(':')) s = '0' + s;
+            return s || '0:00';
+        }
+
+        function calcDurationMinutesClient(startStr, endStr) {
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            let mins = (eh * 60 + em) - (sh * 60 + sm);
+            if (mins < 0) mins += 24 * 60;
+            return mins;
+        }
+
+        function formatPolishCurrency(val) {
+            const parts = val.toFixed(2).split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return parts.join('.') + ' zł';
+        }
+
+        function formatPolishRate(val) {
+            const isInt = Number.isInteger(val);
+            const str = isInt ? String(val) : val.toFixed(2);
+            const parts = str.split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return parts.join('.');
+        }
+
+        function printExcelLayout(rate) {
+            if (!lastMonthData || !lastMonthData.days) return;
+            const monthName = monthNames[currentMonth - 1];
+            const year = currentYear;
+            const month = currentMonth;
+
+            let totalMinutes = 0;
+            let rowsHtml = '';
+
+            lastMonthData.days.forEach(d => {
+                const isNonWorking = d.is_weekend || d.is_holiday;
+                const displayDate = `${month}/${d.day}/${year}`;
+                const log = d.log;
+
+                let rowClass = isNonWorking ? 'gray-row' : '';
+                let rangeText = '';
+                let totalText = '';
+
+                if (log) {
+                    if ((log.entry_type || 'work') === 'leave') {
+                        rowClass = 'leave-row';
+                        rangeText = 'urlop';
+                        totalText = 'urlop';
+                    } else {
+                        const sDisp = stripLeadingZeroTime(log.start_time);
+                        const eDisp = stripLeadingZeroTime(log.end_time);
+                        rangeText = `${sDisp}-${eDisp}`;
+                        const mins = calcDurationMinutesClient(log.start_time, log.end_time);
+                        totalMinutes += mins;
+                        const hPart = Math.floor(mins / 60);
+                        const mPart = String(mins % 60).padStart(2, '0');
+                        totalText = `${hPart}:${mPart}`;
+                    }
+                }
+
+                const rangeAlign = (log && log.entry_type === 'leave') ? 'center' : 'left';
+                rowsHtml += `
+                    <tr class="${rowClass}">
+                        <td class="col-date">${displayDate}</td>
+                        <td class="col-range" style="text-align: ${rangeAlign};">${rangeText}</td>
+                        <td class="col-total">${totalText}</td>
+                        <td class="col-sign"></td>
+                    </tr>
+                `;
+            });
+
+            const totalHoursDecimal = Math.round((totalMinutes / 60.0) * 100) / 100;
+            const invoiceAmount = Math.round(totalHoursDecimal * rate * 100) / 100;
+
+            const printHtml = `<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Ewidencja_${monthName}_${year}</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 10mm 12mm;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        body {
+            font-family: Calibri, "Segoe UI", Arial, sans-serif;
+            font-size: 11pt;
+            color: #000000;
+            margin: 0;
+            padding: 0;
+            background: #ffffff;
+        }
+        .sheet-wrapper {
+            width: 100%;
+            max-width: 186mm;
+            margin: 0 auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        col.c-a { width: 14%; }
+        col.c-b { width: 34%; }
+        col.c-c { width: 17%; }
+        col.c-d { width: 35%; }
+
+        .top-meta td {
+            height: 20px;
+            border: none;
+            padding: 1px 4px;
+            font-size: 11pt;
+            vertical-align: middle;
+        }
+        .main-table th {
+            height: 46px;
+            border-top: 2px solid #000000;
+            border-bottom: 2px solid #000000;
+            border-left: 1px solid #000000;
+            border-right: 1px solid #000000;
+            font-weight: normal;
+            text-align: center;
+            vertical-align: middle;
+            padding: 3px 4px;
+            line-height: 1.15;
+            font-size: 11pt;
+        }
+        .main-table td {
+            height: 18.5px;
+            border: 1px solid #000000;
+            padding: 1px 5px;
+            vertical-align: middle;
+            font-size: 10.5pt;
+        }
+        .col-date { text-align: center; }
+        .col-range { text-align: left; }
+        .col-total { text-align: center; }
+        .col-sign { text-align: center; }
+
+        tr.gray-row td {
+            background-color: #D9D9D9 !important;
+        }
+        tr.leave-row td {
+            background-color: #E0F2FE !important;
+            color: #0369A1 !important;
+            font-weight: bold;
+        }
+        tr.closing-row td {
+            height: 18.5px;
+            background-color: #D9D9D9 !important;
+            border-top: 1px solid #000000;
+            border-left: 1px solid #000000;
+            border-right: 1px solid #000000;
+            border-bottom: 2px solid #000000;
+        }
+        .spacer-16 {
+            height: 14px;
+        }
+        .summary-table td {
+            border: 1px solid #000000;
+            padding: 2px 6px;
+            vertical-align: middle;
+            font-size: 10.5pt;
+        }
+        .summary-row-1 td { height: 20px; }
+        .summary-row-2 td { height: 29px; line-height: 1.15; }
+        .summary-row-3 td { height: 20px; }
+
+        .signatures-table {
+            margin-top: 22px;
+        }
+        .signatures-table td {
+            border: none;
+            padding: 2px 4px;
+            font-size: 10.5pt;
+            text-align: left;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="sheet-wrapper">
+        <table class="top-meta">
+            <colgroup>
+                <col class="c-a"><col class="c-b"><col class="c-c"><col class="c-d">
+            </colgroup>
+            <tr>
+                <td style="text-align: left;">Miesiąc:</td>
+                <td style="text-align: left;">${monthName}</td>
+                <td style="text-align: center;">Rok:</td>
+                <td style="text-align: right;">${year}</td>
+            </tr>
+        </table>
+
+        <table class="main-table">
+            <colgroup>
+                <col class="c-a"><col class="c-b"><col class="c-c"><col class="c-d">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Dzień<br>m-ca</th>
+                    <th>Godziny udzielania<br>świadczeń zdrowotnych<br>w podstaw. ordynacji</th>
+                    <th>Razem<br>godziny</th>
+                    <th>Podpis Przyjmującego Zamówienie</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rowsHtml}
+                <tr class="closing-row">
+                    <td></td><td></td><td></td><td></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="spacer-16"></div>
+
+        <table class="summary-table">
+            <colgroup>
+                <col class="c-a"><col class="c-b"><col class="c-c"><col class="c-d">
+            </colgroup>
+            <tr class="summary-row-1">
+                <td style="text-align: center;">1.</td>
+                <td style="text-align: left;">Kwota faktury za dany miesiąc</td>
+                <td style="text-align: center;">${formatPolishCurrency(invoiceAmount)}</td>
+                <td style="border: none;"></td>
+            </tr>
+            <tr class="summary-row-2">
+                <td style="text-align: center;">2.</td>
+                <td style="text-align: left;">Liczba przepracowanych<br>w miesiącu godzin:</td>
+                <td style="text-align: center;">${totalHoursDecimal.toFixed(2)}</td>
+                <td style="border: none;"></td>
+            </tr>
+            <tr class="summary-row-3">
+                <td style="text-align: center;">3.</td>
+                <td style="text-align: left;">Stawka za godzinę pracy (1/2)</td>
+                <td style="text-align: center;">${formatPolishRate(rate)}</td>
+                <td style="border: none;"></td>
+            </tr>
+        </table>
+
+        <table class="signatures-table">
+            <colgroup>
+                <col class="c-a"><col class="c-b"><col class="c-c"><col class="c-d">
+            </colgroup>
+            <tr>
+                <td></td>
+                <td>Przyjmujący zamówienie</td>
+                <td></td>
+                <td>Akceptuje</td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>`;
+
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'fixed';
+            iframe.style.right = '0';
+            iframe.style.bottom = '0';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = '0';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(printHtml);
+            doc.close();
+
+            iframe.onload = () => {
+                setTimeout(() => {
+                    iframe.contentWindow.focus();
+                    iframe.contentWindow.print();
+                    setTimeout(() => iframe.remove(), 1500);
+                }, 150);
+            };
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveEntry() {
+            const etype = document.getElementById('modalEntryType').value;
+            const payload = {
+                user_id: selectedUserId,
+                date: document.getElementById('modalDate').value,
+                entry_type: etype,
+                start_time: etype === 'work' ? document.getElementById('startTime').value : '',
+                end_time: etype === 'work' ? document.getElementById('endTime').value : '',
+                notes: document.getElementById('notes').value
+            };
+
+            await fetch('/api/logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            closeModal('workModal');
+            showToast(etype === 'leave' ? 'Dzień urlopu został zapisany' : 'Godziny pracy zostały zapisane');
+            loadMonthData();
+        }
+
+        async function deleteEntry() {
+            const date = document.getElementById('modalDate').value;
+            await fetch(`/api/logs/${selectedUserId}/${date}`, { method: 'DELETE' });
+            closeModal('workModal');
+            showToast('Wpis został usunięty');
+            loadMonthData();
+        }
+
+        async function executeCopyWeek() {
+            const payload = {
+                user_id: selectedUserId,
+                target_date: document.getElementById('copyTargetDate').value,
+                overwrite: document.getElementById('copyOverwrite').checked,
+                skip_holidays: document.getElementById('copySkipHolidays').checked
+            };
+
+            const res = await fetch('/api/copy-previous-week', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+
+            closeModal('copyWeekModal');
+            showToast(`Skopiowano ${result.copied} dni (pominięto święta: ${result.skipped_holidays})`);
+            loadMonthData();
+        }
+
+        // --- LOGIKA PANELU ADMINA ---
+        function adminHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'X-Admin-Token': adminToken || ''
+            };
+        }
+
+        async function checkAdminSession() {
+            const res = await fetch('/api/admin/verify', { headers: adminHeaders() });
+            if (res.ok) {
+                setAdminUnlocked(true);
+            } else {
+                adminToken = null;
+                sessionStorage.removeItem('adminToken');
+                setAdminUnlocked(false);
+            }
+        }
+
+        function setAdminUnlocked(unlocked) {
+            document.getElementById('adminLoginBox').classList.toggle('hidden', unlocked);
+            document.getElementById('adminDashboard').classList.toggle('hidden', !unlocked);
+            const icon = document.getElementById('adminLockIcon');
+            icon.setAttribute('data-lucide', unlocked ? 'shield-check' : 'lock');
+            icon.classList.toggle('text-emerald-500', unlocked);
+            icon.classList.toggle('text-amber-500', !unlocked);
+            lucide.createIcons();
+            if (unlocked) loadAdminData();
+        }
+
+        async function loginAdmin() {
+            const password = document.getElementById('adminPasswordInput').value;
+            const res = await fetch('/api/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password })
+            });
+            if (!res.ok) {
+                alert('Nieprawidłowe hasło administratora!');
+                return;
+            }
+            const data = await res.json();
+            adminToken = data.token;
+            sessionStorage.setItem('adminToken', adminToken);
+            document.getElementById('adminPasswordInput').value = '';
+            setAdminUnlocked(true);
+            showToast('Zalogowano do Panelu Administratora');
+        }
+
+        async function logoutAdmin() {
+            await fetch('/api/admin/logout', { method: 'POST', headers: adminHeaders() });
+            adminToken = null;
+            sessionStorage.removeItem('adminToken');
+            setAdminUnlocked(false);
+            showToast('Wylogowano z Panelu Admina');
+        }
+
+        async function loadAdminData() {
+            await loadShiftPresets();
+
+            const dbRes = await fetch('/api/admin/db-config', { headers: adminHeaders() });
+            if (dbRes.ok) {
+                const dbInfo = await dbRes.json();
+                document.getElementById('dbHost').value = dbInfo.host;
+                document.getElementById('dbPort').value = dbInfo.port;
+                document.getElementById('dbName').value = dbInfo.database;
+                document.getElementById('dbUser').value = dbInfo.username;
+                document.getElementById('dbPass').value = dbInfo.password;
+                const badge = document.getElementById('dbStatusBadge');
+                if (dbInfo.connected) {
+                    badge.innerText = `Połączono • MariaDB ${dbInfo.server_version}`;
+                    badge.className = 'text-[11px] text-emerald-600 dark:text-emerald-400 font-medium';
+                } else {
+                    badge.innerText = `Błąd połączenia: ${dbInfo.server_version}`;
+                    badge.className = 'text-[11px] text-rose-600 font-medium';
+                }
+            }
+
+            const uRes = await fetch('/api/admin/users', { headers: adminHeaders() });
+            if (uRes.ok) {
+                const users = await uRes.json();
+                const tbody = document.getElementById('adminUsersTableBody');
+                tbody.innerHTML = '';
+                users.forEach(u => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="py-3 px-2">
+                            <div class="font-semibold">${u.full_name}</div>
+                            <div class="text-[10px] font-mono text-slate-400">@${u.username}</div>
+                        </td>
+                        <td class="py-3 px-2">
+                            <input type="number" step="0.01" value="${u.hourly_rate}" onchange="updateUserRate(${u.id}, this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+                        </td>
+                        <td class="py-3 px-2 font-mono">${u.total_hours} h • <span class="text-sky-600 dark:text-sky-400">${u.leave_days}d</span></td>
+                        <td class="py-3 px-2 text-right space-x-1">
+                            <button onclick="openResetUserModal(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-brand-500 text-[11px] font-semibold">Hasło</button>
+                            <button onclick="deleteUser(${u.id}, '${u.full_name}')" class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-500/10 text-[11px] font-semibold">Usuń</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            lucide.createIcons();
+        }
+
+        async function updateUserRate(userId, newRate) {
+            const val = parseFloat(newRate);
+            if (isNaN(val) || val < 0) return;
+            const res = await fetch(`/api/admin/users/${userId}/rate`, {
+                method: 'PATCH',
+                headers: adminHeaders(),
+                body: JSON.stringify({ hourly_rate: val })
+            });
+            if (res.ok) {
+                showToast('Zaktualizowano stawkę godzinową');
+                await loadPublicUsers();
+            }
+        }
+
+        function startEditPreset(preset) {
+            document.getElementById('editPresetId').value = preset.id;
+            document.getElementById('presetLabel').value = preset.label;
+            document.getElementById('presetStart').value = preset.start_time;
+            document.getElementById('presetEnd').value = preset.end_time;
+            document.getElementById('savePresetBtnText').innerText = 'Zapisz';
+            document.getElementById('cancelPresetBtn').classList.remove('hidden');
+        }
+
+        function cancelEditPreset() {
+            document.getElementById('editPresetId').value = '';
+            document.getElementById('presetLabel').value = '';
+            document.getElementById('presetStart').value = '07:00';
+            document.getElementById('presetEnd').value = '14:35';
+            document.getElementById('savePresetBtnText').innerText = 'Dodaj';
+            document.getElementById('cancelPresetBtn').classList.add('hidden');
+        }
+
+        async function savePreset() {
+            const editId = document.getElementById('editPresetId').value;
+            const payload = {
+                label: document.getElementById('presetLabel').value,
+                start_time: document.getElementById('presetStart').value,
+                end_time: document.getElementById('presetEnd').value,
+                sort_order: 0
+            };
+            if (!payload.start_time || !payload.end_time) {
+                alert('Podaj godzinę rozpoczęcia i zakończenia!');
+                return;
+            }
+            const url = editId ? `/api/admin/presets/${editId}` : '/api/admin/presets';
+            const method = editId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method: method,
+                headers: adminHeaders(),
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.detail || 'Błąd zapisu presetu');
+                return;
+            }
+            cancelEditPreset();
+            await loadShiftPresets();
+            lucide.createIcons();
+            showToast(editId ? 'Zaktualizowano szybki wybór czasu' : 'Dodano nowy szybki wybór czasu');
+        }
+
+        async function deletePreset(presetId) {
+            const res = await fetch(`/api/admin/presets/${presetId}`, {
+                method: 'DELETE',
+                headers: adminHeaders()
+            });
+            if (res.ok) {
+                await loadShiftPresets();
+                lucide.createIcons();
+                showToast('Usunięto preset czasu');
+            }
+        }
+
+        async function saveDbConfig(testOnly) {
+            const payload = {
+                host: document.getElementById('dbHost').value,
+                port: parseInt(document.getElementById('dbPort').value),
+                database: document.getElementById('dbName').value,
+                username: document.getElementById('dbUser').value,
+                password: document.getElementById('dbPass').value,
+                test_only: testOnly
+            };
+            const res = await fetch('/api/admin/db-config', {
+                method: 'POST',
+                headers: adminHeaders(),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || 'Błąd konfiguracji bazy');
+                return;
+            }
+            showToast(data.message);
+            if (!testOnly) {
+                await loadAdminData();
+                await loadPublicUsers();
+            }
+        }
+
+        async function downloadBackup(format) {
+            const res = await fetch(`/api/admin/backup/${format}`, { headers: adminHeaders() });
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.detail || 'Nie udało się wygenerować kopii zapasowej');
+                return;
+            }
+            const blob = await res.blob();
+            const disp = res.headers.get('Content-Disposition') || '';
+            const match = disp.match(/filename="(.+)"/);
+            const filename = match ? match[1] : `backup_timeflow.${format}`;
+
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+            showToast(`Pobrano kopię zapasową (${filename})`);
+        }
+
+        async function handleRestoreFileSelected(inputEl) {
+            if (!inputEl.files || inputEl.files.length === 0) return;
+            const file = inputEl.files[0];
+
+            const confirmed = confirm(
+                `UWAGA: Przywracanie kopii z pliku "${file.name}" nadpisze obecne dane w bazie.\n\nCzy na pewno chcesz kontynuować?`
+            );
+            if (!confirmed) {
+                inputEl.value = '';
+                return;
+            }
+
+            const btn = document.getElementById('restoreBtn');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="animate-pulse">Przywracanie bazy...</span>';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const res = await fetch('/api/admin/restore', {
+                    method: 'POST',
+                    headers: {
+                        'X-Admin-Token': adminToken || ''
+                    },
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.detail || 'Błąd podczas przywracania kopii zapasowej');
+                    return;
+                }
+                showToast(data.message);
+                await loadAdminData();
+                await loadPublicUsers();
+            } catch (err) {
+                alert('Błąd połączenia podczas wysyłania pliku kopii.');
+            } finally {
+                inputEl.value = '';
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                lucide.createIcons();
+            }
+        }
+
+        async function changeAdminPassword() {
+            const payload = {
+                current_password: document.getElementById('oldAdminPass').value,
+                new_password: document.getElementById('newAdminPass').value
+            };
+            const res = await fetch('/api/admin/change-password', {
+                method: 'POST',
+                headers: adminHeaders(),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || 'Błąd zmiany hasła');
+                return;
+            }
+            document.getElementById('oldAdminPass').value = '';
+            document.getElementById('newAdminPass').value = '';
+            showToast('Hasło administratora zostało zmienione');
+        }
+
+        async function createUser() {
+            const payload = {
+                username: document.getElementById('newUsername').value,
+                full_name: document.getElementById('newFullName').value,
+                hourly_rate: parseFloat(document.getElementById('newUserRate').value) || 160.0,
+                password: document.getElementById('newUserPass').value
+            };
+            if (!payload.username || !payload.full_name || !payload.password) {
+                alert('Wypełnij login, imię i nazwisko oraz hasło');
+                return;
+            }
+            const res = await fetch('/api/admin/users', {
+                method: 'POST',
+                headers: adminHeaders(),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || 'Błąd dodawania użytkownika');
+                return;
+            }
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newFullName').value = '';
+            document.getElementById('newUserPass').value = '';
+            showToast('Dodano nowego użytkownika');
+            await loadAdminData();
+            await loadPublicUsers();
+        }
+
+        function openResetUserModal(userId, fullName) {
+            document.getElementById('resetUserId').value = userId;
+            document.getElementById('resetUserLabel').innerText = `Pracownik: ${fullName}`;
+            document.getElementById('resetUserNewPass').value = '';
+            const m = document.getElementById('resetUserPassModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        async function submitResetUserPassword() {
+            const userId = document.getElementById('resetUserId').value;
+            const new_password = document.getElementById('resetUserNewPass').value;
+            const res = await fetch(`/api/admin/users/${userId}/reset-password`, {
+                method: 'POST',
+                headers: adminHeaders(),
+                body: JSON.stringify({ new_password })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || 'Błąd zmiany hasła');
+                return;
+            }
+            closeModal('resetUserPassModal');
+            showToast('Hasło pracownika zostało zaktualizowane');
+        }
+
+        async function deleteUser(userId, fullName) {
+            if (!confirm(`Czy na pewno usunąć użytkownika ${fullName} wraz ze wszystkimi jego godzinami?`)) return;
+            const res = await fetch(`/api/admin/users/${userId}`, {
+                method: 'DELETE',
+                headers: adminHeaders()
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.detail || 'Nie można usunąć użytkownika');
+                return;
+            }
+            showToast('Użytkownik usunięty');
+            await loadAdminData();
+            await loadPublicUsers();
+        }
+    </script>
+</body>
+</html>

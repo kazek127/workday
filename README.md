@@ -1,6 +1,6 @@
-# TimeFlow Pro • Ewidencja Czasu Pracy (MariaDB + Backup/Restore + Wydruk A4 • v9)
+# TimeFlow Pro • Ewidencja Czasu Pracy (MariaDB + Backup/Restore + Wydruk A4 • v1)
 
-## Nowości w wersji v9
+## Nowości w wersji v1
 - **Przywracanie bazy danych w Panelu Admina:**
   - Nowy przycisk **„Przywróć z pliku (.sql / .json)”** w karcie *Kopia zapasowa i Przywracanie*.
   - Obsługuje zarówno pełne zrzuty SQL (`mariadb`), jak i pliki strukturalne JSON (automatycznie odtwarzając użytkowników, hasła, stawki, presety zmian oraz ewidencję godzin).
@@ -12,7 +12,7 @@
    ```bash
    docker rm -f ewidencja_mariadb ewidencja_web
    ```
-2. Rozpakuj `czas-pracy-mariadb-v9.zip`, wejdź do folderu `czas-pracy-mariadb-v9` i uruchom:
+2. Wejdź do folderu `workday` i uruchom:
    ```bash
    docker compose up -d --build
    ```
